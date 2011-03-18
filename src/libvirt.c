@@ -427,7 +427,7 @@ lv_read (void)
         }
 
         if (virDomainGetVcpus (domains[i], vinfo, info.nrVirtCpu,
-                    NULL, 0) != 0) {
+                    NULL, 0) == -1) {
             sfree (vinfo);
             continue;
         }
