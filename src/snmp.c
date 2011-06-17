@@ -1527,7 +1527,7 @@ static int csnmp_read_host (user_data_t *ud)
   host = ud->data;
 
   if (host->interval == 0)
-    host->interval = interval_g;
+    host->interval = (plugin_interval > 0) ? plugin_interval : interval_g;
 
   time_start = cdtime ();
 

@@ -139,7 +139,7 @@ init_value_list (value_list_t *vl, virDomainPtr dom)
     const char *name;
     char uuid[VIR_UUID_STRING_BUFLEN];
 
-    vl->interval = interval_g;
+    vl->interval = plugin_interval;
 
     sstrncpy (vl->plugin, "libvirt", sizeof (vl->plugin));
 
