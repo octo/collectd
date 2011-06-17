@@ -125,7 +125,7 @@ static int cow_read_values (const char *path, const char *name,
     const ow_family_features_t *family_info)
 {
   value_t values[1];
-  value_list_t vl = VALUE_LIST_INIT (plugin_interval);
+  value_list_t vl = VALUE_LIST_INIT (ow_interval);
   int success = 0;
   size_t i;
 
