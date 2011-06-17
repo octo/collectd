@@ -159,7 +159,7 @@ static void if_submit (const char *dev, const char *type,
 		derive_t tx)
 {
 	value_t values[2];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	if (ignorelist_match (ignorelist, dev) != 0)
 		return;
@@ -363,12 +363,14 @@ static int interface_read (void)
 	return (0);
 } /* int interface_read */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
+
 	plugin_register_config ("interface", interface_config,
 			config_keys, config_keys_num);
 #if HAVE_LIBKSTAT
 	plugin_register_init ("interface", interface_init);
 #endif
-	plugin_register_read ("interface", interface_read);
+	plugin_register_read ("interface", interface_read, plugin_interval);
 } /* void module_register */

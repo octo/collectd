@@ -568,7 +568,7 @@ static int submit_values (const char *host, /* {{{ */
 		value_t *values, int values_len,
 		cdtime_t timestamp, cdtime_t interval)
 {
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	vl.values = values;
 	vl.values_len = values_len;
@@ -2556,6 +2556,8 @@ static int cna_config (oconfig_item_t *ci) { /* {{{ */
 
 			ssnprintf (cb_name, sizeof (cb_name), "netapp-%s", host->name);
 
+			if (host->interval <= 0)
+				host->interval = plugin_interval;
 			CDTIME_T_TO_TIMESPEC (host->interval, &interval);
 
 			memset (&ud, 0, sizeof (ud));
@@ -2584,7 +2586,8 @@ static int cna_shutdown (void) /* {{{ */
 	return (0);
 } /* }}} int cna_shutdown */
 
-void module_register(void) {
+void module_register(plugin_loaddata_t *data) {
+	PLUGIN_INIT_INTERVAL (data);
 	plugin_register_complex_config("netapp", cna_config);
 	plugin_register_init("netapp", cna_init);
 	plugin_register_shutdown("netapp", cna_shutdown);

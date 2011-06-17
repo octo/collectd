@@ -120,7 +120,7 @@ static int ascent_submit_gauge (const char *plugin_instance, /* {{{ */
     const char *type, const char *type_instance, gauge_t value)
 {
   value_t values[1];
-  value_list_t vl = VALUE_LIST_INIT;
+  value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
   values[0].gauge = value;
 
@@ -610,11 +610,13 @@ static int ascent_read (void) /* {{{ */
     return (0);
 } /* }}} int ascent_read */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+  PLUGIN_INIT_INTERVAL (data);
+
   plugin_register_config ("ascent", ascent_config, config_keys, config_keys_num);
   plugin_register_init ("ascent", ascent_init);
-  plugin_register_read ("ascent", ascent_read);
+  plugin_register_read ("ascent", ascent_read, plugin_interval);
 } /* void module_register */
 
 /* vim: set sw=2 sts=2 ts=8 et fdm=marker : */

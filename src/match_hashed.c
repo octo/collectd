@@ -170,9 +170,11 @@ static int mh_match (const data_set_t __attribute__((unused)) *ds, /* {{{ */
   return (FC_MATCH_NO_MATCH);
 } /* }}} int mh_match */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
   match_proc_t mproc;
+
+  PLUGIN_INIT_INTERVAL (data);
 
   memset (&mproc, 0, sizeof (mproc));
   mproc.create  = mh_create;

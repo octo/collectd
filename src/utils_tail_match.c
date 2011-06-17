@@ -37,6 +37,7 @@ struct cu_tail_match_simple_s
   char plugin_instance[DATA_MAX_NAME_LEN];
   char type[DATA_MAX_NAME_LEN];
   char type_instance[DATA_MAX_NAME_LEN];
+  cdtime_t interval;
 };
 typedef struct cu_tail_match_simple_s cu_tail_match_simple_t;
 
@@ -65,7 +66,7 @@ static int simple_submit_match (cu_match_t *match, void *user_data)
 {
   cu_tail_match_simple_t *data = (cu_tail_match_simple_t *) user_data;
   cu_match_value_t *match_value;
-  value_list_t vl = VALUE_LIST_INIT;
+  value_list_t vl = VALUE_LIST_INIT (/* default_interval = */ 0);
   value_t values[1];
 
   match_value = (cu_match_value_t *) match_get_user_data (match);
@@ -87,6 +88,7 @@ static int simple_submit_match (cu_match_t *match, void *user_data)
   sstrncpy (vl.type, data->type, sizeof (vl.type));
   sstrncpy (vl.type_instance, data->type_instance,
       sizeof (vl.type_instance));
+  vl.interval = data->interval;
 
   plugin_dispatch_values (&vl);
 
@@ -193,7 +195,8 @@ int tail_match_add_match (cu_tail_match_t *obj, cu_match_t *match,
 int tail_match_add_match_simple (cu_tail_match_t *obj,
     const char *regex, const char *excluderegex, int ds_type,
     const char *plugin, const char *plugin_instance,
-    const char *type, const char *type_instance)
+    const char *type, const char *type_instance,
+    cdtime_t interval)
 {
   cu_match_t *match;
   cu_tail_match_simple_t *user_data;
@@ -220,6 +223,8 @@ int tail_match_add_match_simple (cu_tail_match_t *obj,
   if (type_instance != NULL)
     sstrncpy (user_data->type_instance, type_instance,
 	sizeof (user_data->type_instance));
+
+  user_data->interval = interval;
 
   status = tail_match_add_match (obj, match, simple_submit_match,
       user_data, free);

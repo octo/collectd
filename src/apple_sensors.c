@@ -78,7 +78,7 @@ static void as_submit (const char *type, const char *type_instance,
 		double val)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	DEBUG ("type = %s; type_instance = %s; val = %f;",
 			type, type_instance, val);
@@ -232,8 +232,10 @@ static int as_read (void)
 	return (0);
 } /* int as_read */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
+
 	plugin_register_init ("apple_sensors", as_init);
-	plugin_register_read ("apple_sensors", as_read);
+	plugin_register_read ("apple_sensors", as_read, plugin_interval);
 } /* void module_register */

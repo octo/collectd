@@ -304,10 +304,13 @@ static int config_add (oconfig_item_t *ci)
 	{
 		user_data_t ud;
 		char callback_name[3*DATA_MAX_NAME_LEN];
+		struct timespec callback_interval;
 
 		memset (&ud, 0, sizeof (ud));
 		ud.data = st;
 		ud.free_func = (void *) apache_free;
+
+		CDTIME_T_TO_TIMESPEC (plugin_interval, &callback_interval);
 
 		memset (callback_name, 0, sizeof (callback_name));
 		ssnprintf (callback_name, sizeof (callback_name),
@@ -318,7 +321,8 @@ static int config_add (oconfig_item_t *ci)
 		status = plugin_register_complex_read (/* group = */ NULL,
 				/* name      = */ callback_name,
 				/* callback  = */ apache_read_host,
-				/* interval  = */ NULL,
+				/* interval  = */ (plugin_interval != 0)
+					? &callback_interval : NULL,
 				/* user_data = */ &ud);
 	}
 
@@ -456,7 +460,7 @@ static int init_host (apache_t *st) /* {{{ */
 static void submit_value (const char *type, const char *type_instance,
 		value_t value, apache_t *st)
 {
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	vl.values = &value;
 	vl.values_len = 1;
@@ -670,8 +674,9 @@ static int apache_read_host (user_data_t *user_data) /* {{{ */
 	return (0);
 } /* }}} int apache_read_host */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
 	plugin_register_complex_config ("apache", config);
 } /* void module_register */
 

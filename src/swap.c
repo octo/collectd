@@ -179,7 +179,7 @@ static void swap_submit (const char *plugin_instance, /* {{{ */
 		const char *type, const char *type_instance,
 		value_t value)
 {
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	assert (type != NULL);
 
@@ -771,13 +771,15 @@ static int swap_read (void) /* {{{ */
 } /* }}} int swap_read */
 #endif /* HAVE_PERFSTAT */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
+
 #if SWAP_HAVE_CONFIG
 	plugin_register_config ("swap", swap_config, config_keys, config_keys_num);
 #endif
 	plugin_register_init ("swap", swap_init);
-	plugin_register_read ("swap", swap_read);
+	plugin_register_read ("swap", swap_read, plugin_interval);
 } /* void module_register */
 
 /* vim: set fdm=marker : */

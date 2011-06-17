@@ -231,7 +231,7 @@ static int data_copy_by_name (mb_data_t **dst, mb_data_t *src, /* {{{ */
 static int mb_submit (mb_host_t *host, mb_slave_t *slave, /* {{{ */
     mb_data_t *data, value_t value)
 {
-  value_list_t vl = VALUE_LIST_INIT;
+  value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
   if ((host == NULL) || (slave == NULL) || (data == NULL))
     return (EINVAL);
@@ -932,6 +932,8 @@ static int mb_config_add_host (oconfig_item_t *ci) /* {{{ */
 
     ssnprintf (name, sizeof (name), "modbus-%s", host->host);
 
+    if (host->interval <= 0)
+      host->interval = plugin_interval;
     CDTIME_T_TO_TIMESPEC (host->interval, &interval);
 
     plugin_register_complex_read (/* group = */ NULL, name,
@@ -979,8 +981,9 @@ static int mb_shutdown (void) /* {{{ */
   return (0);
 } /* }}} int mb_shutdown */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+  PLUGIN_INIT_INTERVAL (data);
   plugin_register_complex_config ("modbus", mb_config);
   plugin_register_shutdown ("modbus", mb_shutdown);
 } /* void module_register */

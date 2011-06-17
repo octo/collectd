@@ -207,7 +207,8 @@ static int ctail_config_add_match (cu_tail_match_t *tm,
   if (status == 0)
   {
     status = tail_match_add_match_simple (tm, cm.regex, cm.excluderegex,
-	cm.flags, "tail", plugin_instance, cm.type, cm.type_instance);
+	cm.flags, "tail", plugin_instance, cm.type, cm.type_instance,
+	plugin_interval);
 
     if (status != 0)
     {
@@ -368,11 +369,13 @@ static int ctail_shutdown (void)
   return (0);
 } /* int ctail_shutdown */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+  PLUGIN_INIT_INTERVAL (data);
+
   plugin_register_complex_config ("tail", ctail_config);
   plugin_register_init ("tail", ctail_init);
-  plugin_register_read ("tail", ctail_read);
+  plugin_register_read ("tail", ctail_read, plugin_interval);
   plugin_register_shutdown ("tail", ctail_shutdown);
 } /* void module_register */
 

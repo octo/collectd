@@ -182,7 +182,7 @@ cpu_submit (unsigned long long cpu_time,
             virDomainPtr dom, const char *type)
 {
     value_t values[1];
-    value_list_t vl = VALUE_LIST_INIT;
+    value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
     init_value_list (&vl, dom);
 
@@ -201,7 +201,7 @@ vcpu_submit (derive_t cpu_time,
              virDomainPtr dom, int vcpu_nr, const char *type)
 {
     value_t values[1];
-    value_list_t vl = VALUE_LIST_INIT;
+    value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
     init_value_list (&vl, dom);
 
@@ -220,7 +220,7 @@ submit_derive2 (const char *type, derive_t v0, derive_t v1,
              virDomainPtr dom, const char *devname)
 {
     value_t values[2];
-    value_list_t vl = VALUE_LIST_INIT;
+    value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
     init_value_list (&vl, dom);
 
@@ -822,13 +822,15 @@ lv_shutdown (void)
 }
 
 void
-module_register (void)
+module_register (plugin_loaddata_t *data)
 {
+    PLUGIN_INIT_INTERVAL (data);
+
     plugin_register_config ("libvirt",
 	    lv_config,
 	    config_keys, NR_CONFIG_KEYS);
     plugin_register_init ("libvirt", lv_init);
-    plugin_register_read ("libvirt", lv_read);
+    plugin_register_read ("libvirt", lv_read, plugin_interval);
     plugin_register_shutdown ("libvirt", lv_shutdown);
 }
 

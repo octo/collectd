@@ -343,9 +343,11 @@ static int mv_match (const data_set_t *ds, const value_list_t *vl, /* {{{ */
   return (status);
 } /* }}} int mv_match */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
   match_proc_t mproc;
+
+  PLUGIN_INIT_INTERVAL (data);
 
   memset (&mproc, 0, sizeof (mproc));
   mproc.create  = mv_create;

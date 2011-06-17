@@ -31,7 +31,7 @@ extern kstat_ctl_t *kc;
 
 static void za_submit (const char* type, const char* type_instance, value_t* values, int values_len)
 {
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	vl.values = values;
 	vl.values_len = values_len;
@@ -156,10 +156,11 @@ static int za_init (void) /* {{{ */
 	return (0);
 } /* }}} int za_init */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
 	plugin_register_init ("zfs_arc", za_init);
-	plugin_register_read ("zfs_arc", za_read);
+	plugin_register_read ("zfs_arc", za_read, plugin_interval);
 } /* void module_register */
 
 /* vmi: set sw=8 noexpandtab fdm=marker : */

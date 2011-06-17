@@ -73,7 +73,7 @@ static int set_option (value_list_t *vl, const char *key, const char *value)
 	return (0);
 } /* int parse_option */
 
-int handle_putval (FILE *fh, char *buffer)
+int handle_putval (FILE *fh, char *buffer, cdtime_t default_interval)
 {
 	char *command;
 	char *identifier;
@@ -88,7 +88,7 @@ int handle_putval (FILE *fh, char *buffer)
 	char *identifier_copy;
 
 	const data_set_t *ds;
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (default_interval);
 
 	DEBUG ("utils_cmd_putval: handle_putval (fh = %p, buffer = %s);",
 			(void *) fh, buffer);

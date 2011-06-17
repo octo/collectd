@@ -623,7 +623,7 @@ static int ps_init (void)
 static void ps_submit_state (const char *state, double value)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].gauge = value;
 
@@ -642,7 +642,7 @@ static void ps_submit_state (const char *state, double value)
 static void ps_submit_proc_list (procstat_t *ps)
 {
 	value_t values[2];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	vl.values = values;
 	vl.values_len = 2;
@@ -1139,7 +1139,7 @@ static unsigned long read_fork_rate ()
 static void ps_submit_fork_rate (unsigned long value)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].derive = (derive_t) value;
 
@@ -1837,9 +1837,11 @@ static int ps_read (void)
 	return (0);
 } /* int ps_read */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
+
 	plugin_register_complex_config ("processes", ps_config);
 	plugin_register_init ("processes", ps_init);
-	plugin_register_read ("processes", ps_read);
+	plugin_register_read ("processes", ps_read, plugin_interval);
 } /* void module_register */

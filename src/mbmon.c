@@ -223,7 +223,7 @@ static void mbmon_submit (const char *type, const char *type_instance,
 		double value)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].gauge = value;
 
@@ -307,8 +307,10 @@ static int mbmon_read (void)
 
 /* module_register
    Register collectd plugin. */
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
+
 	plugin_register_config ("mbmon", mbmon_config, config_keys, config_keys_num);
-	plugin_register_read ("mbmon", mbmon_read);
+	plugin_register_read ("mbmon", mbmon_read, plugin_interval);
 } /* void module_register */

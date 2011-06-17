@@ -44,7 +44,7 @@
 static void cs_submit (derive_t context_switches)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].derive = (derive_t) context_switches;
 
@@ -126,7 +126,8 @@ static int cs_read (void)
 	return status;
 }
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
-	plugin_register_read ("contextswitch", cs_read);
+	PLUGIN_INIT_INTERVAL (data);
+	plugin_register_read ("contextswitch", cs_read, plugin_interval);
 } /* void module_register */

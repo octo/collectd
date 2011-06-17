@@ -244,7 +244,7 @@ static int init (void)
 static void submit (int cpu_num, const char *type_instance, derive_t value)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].derive = value;
 
@@ -601,8 +601,9 @@ static int cpu_read (void)
 	return (0);
 }
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
 	plugin_register_init ("cpu", init);
-	plugin_register_read ("cpu", cpu_read);
+	plugin_register_read ("cpu", cpu_read, plugin_interval);
 } /* void module_register */

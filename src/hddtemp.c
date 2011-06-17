@@ -231,7 +231,7 @@ static int hddtemp_config (const char *key, const char *value)
 static void hddtemp_submit (char *type_instance, double value)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].gauge = value;
 
@@ -301,9 +301,10 @@ static int hddtemp_read (void)
 
 /* module_register
    Register collectd plugin. */
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
 	plugin_register_config ("hddtemp", hddtemp_config,
 			config_keys, config_keys_num);
-	plugin_register_read ("hddtemp", hddtemp_read);
+	plugin_register_read ("hddtemp", hddtemp_read, plugin_interval);
 }

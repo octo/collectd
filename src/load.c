@@ -52,7 +52,7 @@
 static void load_submit (gauge_t snum, gauge_t mnum, gauge_t lnum)
 {
 	value_t values[3];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].gauge = snum;
 	values[1].gauge = mnum;
@@ -166,7 +166,8 @@ static int load_read (void)
 	return (0);
 }
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
-	plugin_register_read ("load", load_read);
+	PLUGIN_INIT_INTERVAL (data);
+	plugin_register_read ("load", load_read, plugin_interval);
 } /* void module_register */

@@ -89,7 +89,7 @@ static void printerr()
 static void tt_submit (gauge_t val, const char* type)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].gauge = val;
 
@@ -169,11 +169,13 @@ static int tt_shutdown(void)
 	return(0);
 }
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
+
 	plugin_register_config("tokyotyrant", tt_config,
 			config_keys, config_keys_num);
-	plugin_register_read("tokyotyrant", tt_read);
+	plugin_register_read("tokyotyrant", tt_read, plugin_interval);
 	plugin_register_shutdown("tokyotyrant", tt_shutdown);
 }
 

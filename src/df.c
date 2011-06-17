@@ -142,7 +142,7 @@ static void df_submit_one (char *plugin_instance,
 		gauge_t value)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].gauge = value;
 
@@ -293,10 +293,11 @@ static int df_read (void)
 	return (0);
 } /* int df_read */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
 	plugin_register_config ("df", df_config,
 			config_keys, config_keys_num);
 	plugin_register_init ("df", df_init);
-	plugin_register_read ("df", df_read);
+	plugin_register_read ("df", df_read, plugin_interval);
 } /* void module_register */

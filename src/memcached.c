@@ -277,7 +277,7 @@ static void submit_derive (const char *type, const char *type_inst,
 		derive_t value) /* {{{ */
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].derive = value;
 
@@ -297,7 +297,7 @@ static void submit_derive2 (const char *type, const char *type_inst,
 		derive_t value0, derive_t value1) /* {{{ */
 {
 	value_t values[2];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].derive = value0;
 	values[1].derive = value1;
@@ -318,7 +318,7 @@ static void submit_gauge (const char *type, const char *type_inst,
 		gauge_t value) /* {{{ */
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].gauge = value;
 
@@ -338,7 +338,7 @@ static void submit_gauge2 (const char *type, const char *type_inst,
 		gauge_t value0, gauge_t value1) /* {{{ */
 {
 	value_t values[2];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].gauge = value0;
 	values[1].gauge = value1;
@@ -514,10 +514,12 @@ static int memcached_read (void) /* {{{ */
 }
 /* }}} */
 
-void module_register (void) /* {{{ */
+void module_register (plugin_loaddata_t *data) /* {{{ */
 {
+	PLUGIN_INIT_INTERVAL (data);
+
 	plugin_register_config ("memcached", memcached_config, config_keys, config_keys_num);
-	plugin_register_read ("memcached", memcached_read);
+	plugin_register_read ("memcached", memcached_read, plugin_interval);
 }
 /* }}} */
 

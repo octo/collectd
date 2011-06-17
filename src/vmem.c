@@ -40,7 +40,7 @@ static int verbose_output = 0;
 static void submit (const char *plugin_instance, const char *type,
     const char *type_instance, value_t *values, int values_len)
 {
-  value_list_t vl = VALUE_LIST_INIT;
+  value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
   vl.values = values;
   vl.values_len = values_len;
@@ -272,11 +272,13 @@ static int vmem_read (void)
   return (0);
 } /* int vmem_read */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+  PLUGIN_INIT_INTERVAL (data);
+
   plugin_register_config ("vmem", vmem_config,
       config_keys, config_keys_num);
-  plugin_register_read ("vmem", vmem_read);
+  plugin_register_read ("vmem", vmem_read, plugin_interval);
 } /* void module_register */
 
 /* vim: set sw=2 sts=2 ts=8 : */

@@ -477,7 +477,7 @@ static void sensors_submit (const char *plugin_instance,
 	int status;
 
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	status = ssnprintf (match_key, sizeof (match_key), "%s/%s-%s",
 			plugin_instance, type, type_instance);
@@ -581,10 +581,12 @@ static int sensors_read (void)
 	return (0);
 } /* int sensors_read */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
+
 	plugin_register_config ("sensors", sensors_config,
 			config_keys, config_keys_num);
-	plugin_register_read ("sensors", sensors_read);
+	plugin_register_read ("sensors", sensors_read, plugin_interval);
 	plugin_register_shutdown ("sensors", sensors_shutdown);
 } /* void module_register */

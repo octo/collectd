@@ -446,7 +446,7 @@ static void cmc_submit (const web_page_t *wp, const web_match_t *wm, /* {{{ */
     const cu_match_value_t *mv)
 {
   value_t values[1];
-  value_list_t vl = VALUE_LIST_INIT;
+  value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
   values[0] = mv->value;
 
@@ -525,11 +525,13 @@ static int cmc_shutdown (void) /* {{{ */
   return (0);
 } /* }}} int cmc_shutdown */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+  PLUGIN_INIT_INTERVAL (data);
+
   plugin_register_complex_config ("memcachec", cmc_config);
   plugin_register_init ("memcachec", cmc_init);
-  plugin_register_read ("memcachec", cmc_read);
+  plugin_register_read ("memcachec", cmc_read, plugin_interval);
   plugin_register_shutdown ("memcachec", cmc_shutdown);
 } /* void module_register */
 

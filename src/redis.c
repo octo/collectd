@@ -176,7 +176,7 @@ static void redis_submit_g (char *plugin_instance,
     gauge_t value) /* {{{ */
 {
   value_t values[1];
-  value_list_t vl = VALUE_LIST_INIT;
+  value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
   values[0].gauge = value;
 
@@ -201,7 +201,7 @@ static void redis_submit_d (char *plugin_instance,
     derive_t value) /* {{{ */
 {
   value_t values[1];
-  value_list_t vl = VALUE_LIST_INIT;
+  value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
   values[0].derive = value;
 
@@ -298,11 +298,13 @@ static int redis_read (void) /* {{{ */
 }
 /* }}} */
 
-void module_register (void) /* {{{ */
+void module_register (plugin_loaddata_t *data) /* {{{ */
 {
+  PLUGIN_INIT_INTERVAL (data);
+
   plugin_register_complex_config ("redis", redis_config);
   plugin_register_init ("redis", redis_init);
-  plugin_register_read ("redis", redis_read);
+  plugin_register_read ("redis", redis_read, plugin_interval);
   /* TODO: plugin_register_write: one redis list per value id with
    * X elements */
 }

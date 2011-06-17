@@ -61,7 +61,7 @@ static void tape_submit (const char *plugin_instance,
 		derive_t read, derive_t write)
 {
 	value_t values[2];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].derive = read;
 	values[1].derive = write;
@@ -126,8 +126,9 @@ static int tape_read (void)
 	return (0);
 }
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
 	plugin_register_init ("tape", tape_init);
-	plugin_register_read ("tape", tape_read);
+	plugin_register_read ("tape", tape_read, plugin_interval);
 }

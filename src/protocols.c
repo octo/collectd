@@ -50,7 +50,7 @@ static void submit (const char *protocol_name,
     const char *str_key, const char *str_value)
 {
   value_t values[1];
-  value_list_t vl = VALUE_LIST_INIT;
+  value_list_t vl = VALUE_LIST_INIT (plugin_interval);
   int status;
 
   status = parse_value (str_value, values, DS_TYPE_DERIVE);
@@ -232,11 +232,12 @@ static int protocols_config (const char *key, const char *value)
   return (0);
 } /* int protocols_config */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+  PLUGIN_INIT_INTERVAL (data);
   plugin_register_config ("protocols", protocols_config,
       config_keys, config_keys_num);
-  plugin_register_read ("protocols", protocols_read);
+  plugin_register_read ("protocols", protocols_read, plugin_interval);
 } /* void module_register */
 
 /* vim: set sw=2 sts=2 et : */

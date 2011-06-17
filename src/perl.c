@@ -931,7 +931,7 @@ static int pplugin_unregister_data_set (char *name)
  */
 static int pplugin_dispatch_values (pTHX_ HV *values)
 {
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	int ret = 0;
 
@@ -953,7 +953,7 @@ static int pplugin_dispatch_values (pTHX_ HV *values)
 static int pplugin_write (pTHX_ const char *plugin, AV *data_set, HV *values)
 {
 	data_set_t   ds;
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	int ret;
 
@@ -2258,7 +2258,7 @@ static int init_pi (int argc, char **argv)
 			/* user_data = */ NULL);
 	plugin_register_init ("perl", perl_init);
 
-	plugin_register_read ("perl", perl_read);
+	plugin_register_read ("perl", perl_read, plugin_interval);
 
 	plugin_register_write ("perl", perl_write, /* user_data = */ NULL);
 	plugin_register_flush ("perl", perl_flush, /* user_data = */ NULL);
@@ -2499,8 +2499,10 @@ static int perl_config (oconfig_item_t *ci)
 	return status;
 } /* static int perl_config (oconfig_item_t *) */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
+
 	perl_argc = 4;
 	perl_argv = (char **)smalloc ((perl_argc + 1) * sizeof (char *));
 
@@ -2513,7 +2515,7 @@ void module_register (void)
 
 	plugin_register_complex_config ("perl", perl_config);
 	return;
-} /* void module_register (void) */
+} /* void module_register (plugin_loaddata_t *data) */
 
 /* vim: set sw=4 ts=4 tw=78 noexpandtab : */
 

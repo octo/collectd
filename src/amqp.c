@@ -474,7 +474,7 @@ static int camqp_read_body (camqp_config_t *conf, /* {{{ */
 
     if (strcasecmp ("text/collectd", content_type) == 0)
     {
-        status = handle_putval (stderr, body);
+        status = handle_putval (stderr, body, /* default_interval = */ interval_g);
         if (status != 0)
             ERROR ("amqp plugin: handle_putval failed with status %i.",
                     status);
@@ -932,8 +932,10 @@ static int camqp_config (oconfig_item_t *ci) /* {{{ */
     return (0);
 } /* }}} int camqp_config */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+    PLUGIN_INIT_INTERVAL (data);
+
     plugin_register_complex_config ("amqp", camqp_config);
     plugin_register_shutdown ("amqp", camqp_shutdown);
 } /* void module_register */

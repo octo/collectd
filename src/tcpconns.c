@@ -262,7 +262,7 @@ static port_entry_t *port_list_head = NULL;
 static void conn_submit_port_entry (port_entry_t *pe)
 {
   value_t values[1];
-  value_list_t vl = VALUE_LIST_INIT;
+  value_list_t vl = VALUE_LIST_INIT (plugin_interval);
   int i;
 
   vl.values = values;
@@ -815,8 +815,10 @@ static int conn_read (void)
 }
 #endif /* KERNEL_AIX */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
+
 	plugin_register_config ("tcpconns", conn_config,
 			config_keys, config_keys_num);
 #if KERNEL_LINUX
@@ -828,7 +830,7 @@ void module_register (void)
 #elif KERNEL_AIX
 	/* no initialization */
 #endif
-	plugin_register_read ("tcpconns", conn_read);
+	plugin_register_read ("tcpconns", conn_read, plugin_interval);
 } /* void module_register */
 
 /*
