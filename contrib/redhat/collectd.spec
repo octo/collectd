@@ -3,15 +3,25 @@
 
 Summary:	Statistics collection daemon for filling RRD files.
 Name:		collectd
-Version:	4.9.0
+Version:	5.0.0
 Release:	1%{?dist}
-Source:		http://collectd.org/files/%{name}-%{version}.tar.gz
+Source:		http://collectd.org/files/%{name}-%{version}.tar.bz2
 License:	GPL
 Group:		System Environment/Daemons
 BuildRoot:	%{_tmppath}/%{name}-%{version}-root
-BuildPrereq:	lm_sensors-devel, rrdtool-devel, libpcap-devel, net-snmp-devel, libstatgrab-devel, libxml2-devel, libiptcdata-devel
-# libcurl deps
-BuildPrereq:	curl-devel,libidn-devel,openssl-devel
+BuildRequires:  perl(ExtUtils::MakeMaker)
+BuildRequires:  perl(ExtUtils::Embed)
+BuildRequires:	lm_sensors-devel
+BuildRequires:	rrdtool-devel
+BuildRequires:	libpcap-devel
+BuildRequires:	net-snmp-devel
+BuildRequires:	libstatgrab-devel
+BuildRequires:	libxml2-devel
+BuildRequires:	libiptcdata-devel
+BuildRequires:	java-1.6.0-openjdk-devel
+BuildRequires:	curl-devel
+BuildRequires:	libidn-devel
+BuildRequires:	openssl-devel
 Requires:	rrdtool, perl-Regexp-Common, libstatgrab
 Packager:	RightScale <support@rightscale.com>
 Vendor:		collectd development team <collectd@verplant.org>
@@ -43,6 +53,7 @@ This plugin collects data provided by spamassassin.
 Summary:	mysql-module for collectd.
 Group:		System Environment/Daemons
 Requires:	collectd = %{version}, mysql
+BuildRequires:	mysql-devel
 %description mysql
 MySQL querying plugin. This plugins provides data of issued commands, called
 handlers and database traffic.
@@ -72,8 +83,8 @@ This plugin for collectd allows querying of network equipment using SNMP.
 %package java
 Summary:	java-module for collectd.
 Group:		System Environment/Daemons
-Requires:	collectd = %{version}, jdk >= 1.6
-BuildPrereq:	jdk >= 1.6
+Requires:	collectd = %{version}, java-1.6.0-openjdk-devel >= 1.6
+BuildRequires:	java-1.6.0-openjdk-devel >= 1.6
 %description java
 This plugin for collectd allows plugins to be written in Java and executed
 in an embedded JVM.
@@ -95,6 +106,7 @@ mkdir -p $RPM_BUILD_ROOT/etc/rc.d/init.d
 mkdir -p $RPM_BUILD_ROOT/var/www/cgi-bin
 cp contrib/redhat/init.d-collectd $RPM_BUILD_ROOT/etc/rc.d/init.d/collectd
 cp contrib/collection.cgi $RPM_BUILD_ROOT/var/www/cgi-bin
+cp contrib/collection.conf $RPM_BUILD_ROOT/etc/
 mkdir -p $RPM_BUILD_ROOT/etc/collectd.d
 mkdir -p $RPM_BUILD_ROOT/var/lib/collectd
 ### Clean up docs
@@ -107,6 +119,9 @@ sed -i 's:#PluginDir   "/usr/lib/collectd":PluginDir   "%{_libdir}/collectd":' $
 sed -i 's:#TypesDB     "/usr/share/collectd/types.db":TypesDB     "/usr/share/collectd/types.db":' $RPM_BUILD_ROOT/etc/collectd.conf
 sed -i 's:#Interval     10:Interval     30:' $RPM_BUILD_ROOT/etc/collectd.conf
 sed -i 's:#ReadThreads  5:ReadThreads  5:' $RPM_BUILD_ROOT/etc/collectd.conf
+sed -i 's:^datadir.*:datadir\: "/var/lib/collectd/rrd":' $RPM_BUILD_ROOT/etc/collection.conf
+sed -i 's:^libdir.*:libdir\: "/usr/lib64/collectd":' $RPM_BUILD_ROOT/etc/collection.conf
+
 ###Include broken out config directory
 echo -e '\nInclude "/etc/collectd.d"' >> $RPM_BUILD_ROOT/etc/collectd.conf
 
@@ -143,9 +158,11 @@ exit 0
 %defattr(-,root,root)
 %doc AUTHORS COPYING ChangeLog INSTALL NEWS README contrib/
 %config %attr(0644,root,root) /etc/collectd.conf
+%config %attr(0644,root,root) /etc/collection.conf
 %attr(0755,root,root) /etc/rc.d/init.d/collectd
 %attr(0755,root,root) /var/www/cgi-bin/collection.cgi
 %attr(0755,root,root) %{_sbindir}/collectd
+%attr(0755,root,root) %{_bindir}/collectdctl
 %attr(0755,root,root) %{_bindir}/collectd-nagios
 %attr(0755,root,root) %{_sbindir}/collectdmon
 %attr(0644,root,root) %{_mandir}/man1/*
@@ -161,9 +178,8 @@ exit 0
 
 # macro to grab binaries for a plugin, given a name
 %define plugin_macro() \
-%attr(0644,root,root) %{_libdir}/%{name}/%1.a \
 %attr(0644,root,root) %{_libdir}/%{name}/%1.so* \
-%attr(0644,root,root) %{_libdir}/%{name}/%1.la
+%attr(0644,root,root) %{_libdir}/%{name}/%1.la 
 
 %plugin_macro apcups
 %plugin_macro ascent
@@ -174,6 +190,7 @@ exit 0
 %plugin_macro cpu
 %plugin_macro csv
 %plugin_macro curl
+%plugin_macro curl_xml
 %plugin_macro df
 %plugin_macro disk
 %plugin_macro dns
@@ -185,17 +202,16 @@ exit 0
 %plugin_macro hddtemp
 %plugin_macro interface
 %plugin_macro iptables
+%plugin_macro ipvs
 %plugin_macro irq
 %plugin_macro load
 %plugin_macro logfile
 %plugin_macro madwifi
-
 %plugin_macro match_empty_counter
 %plugin_macro match_hashed
 %plugin_macro match_regex
 %plugin_macro match_timediff
 %plugin_macro match_value
-
 %plugin_macro mbmon
 %plugin_macro memcached
 %plugin_macro memory
@@ -217,16 +233,16 @@ exit 0
 %plugin_macro syslog
 %plugin_macro table
 %plugin_macro tail
-
 %plugin_macro target_notification
 %plugin_macro target_replace
 %plugin_macro target_scale
 %plugin_macro target_set
-
+%plugin_macro target_v5upgrade
 %plugin_macro tcpconns
 %plugin_macro teamspeak2
 %plugin_macro ted
 %plugin_macro thermal
+%plugin_macro threshold
 %plugin_macro unixsock
 %plugin_macro uptime
 %plugin_macro users
@@ -238,11 +254,13 @@ exit 0
 
 %attr(0644,root,root) %{_datadir}/%{name}/types.db
 
-%exclude %{_libdir}/perl5/5.8.8/%{_arch}-linux-thread-multi/perllocal.pod
-%attr(0644,root,root) %{_libdir}/perl5/site_perl/5.8.8/%{_arch}-linux-thread-multi/auto/Collectd/.packlist
-%attr(0644,root,root) /usr/lib/perl5/site_perl/5.8.8/Collectd.pm
-%attr(0644,root,root) /usr/lib/perl5/site_perl/5.8.8/Collectd/Unixsock.pm
-%attr(0644,root,root) /usr/lib/perl5/site_perl/5.8.8/Collectd/Plugins/OpenVZ.pm
+%exclude %{_libdir}/perl5/perllocal.pod
+%attr(0755,root,root) %{_libdir}/perl5/auto/Collectd
+%attr(0644,root,root) %{_libdir}/perl5/auto/Collectd/.packlist
+%attr(0644,root,root) /usr/share/perl5/Collectd.pm
+%attr(0644,root,root) /usr/share/perl5/Collectd/Unixsock.pm
+%attr(0644,root,root) /usr/share/perl5/Collectd/Plugins/OpenVZ.pm
+%attr(0644,root,root) /usr/share/perl5/Collectd/Plugins/Monitorus.pm
 %attr(0644,root,root) /usr/share/man/man3/Collectd::Unixsock.3pm.gz
 
 %exclude /usr/share/collectd/postgresql_default.conf
@@ -251,8 +269,7 @@ exit 0
 
 %if %with_java
 %files java
-%attr(0644,root,root) /usr/share/%{name}/java/org/collectd/api/*.class
-%attr(0644,root,root) /usr/share/%{name}/java/org/collectd/java/*.class
+%attr(0644,root,root) /usr/share/%{name}/java/*.jar
 %plugin_macro java
 %endif
 
@@ -283,6 +300,14 @@ exit 0
 %plugin_macro snmp
 
 %changelog
+* Wed Jul 13 2011 Ulrich Habel <rhaen@cpan.org>
+- configuration changes to collection.conf for RHEL
+
+* Wed Jul 06 2011 Ulrich Habel <rhaen@cpan.org>
+- New upstream version
+- Changed BuildRequires
+- Corrections to files section
+
 * Tue Jan 04 2010 Rackspace <stu.hood@rackspace.com> 4.9.0
 - New upstream version
 - Changes to support 4.9.0
