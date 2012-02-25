@@ -54,7 +54,7 @@ extern kstat_ctl_t *kc;
 static void uptime_submit (gauge_t uptime)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].gauge = uptime;
 
@@ -223,8 +223,9 @@ static int uptime_read (void)
 	return (0);
 }
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
 	plugin_register_init ("uptime", uptime_init);
-	plugin_register_read ("uptime", uptime_read);
+	plugin_register_read ("uptime", uptime_read, plugin_interval);
 } /* void module_register */

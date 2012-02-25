@@ -114,7 +114,7 @@ static int lpar_init (void)
 static void lpar_submit (const char *type_instance, double value)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].gauge = (gauge_t)value;
 
@@ -261,12 +261,14 @@ static int lpar_read (void)
 	return (0);
 } /* int lpar_read */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
+
 	plugin_register_config ("lpar", lpar_config,
 	                        config_keys, config_keys_num);
 	plugin_register_init ("lpar", lpar_init);
-	plugin_register_read ("lpar", lpar_read);
+	plugin_register_read ("lpar", lpar_read, plugin_interval);
 } /* void module_register */
 
 /* vim: set sw=8 noet : */

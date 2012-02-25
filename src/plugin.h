@@ -68,6 +68,13 @@
 /*
  * Public data types
  */
+struct plugin_loaddata_s
+{
+	cdtime_t interval;
+};
+typedef struct plugin_loaddata_s plugin_loaddata_t;
+static cdtime_t __attribute__((unused)) plugin_interval = 0;
+
 typedef unsigned long long counter_t;
 typedef double gauge_t;
 typedef int64_t derive_t;
@@ -97,7 +104,7 @@ struct value_list_s
 };
 typedef struct value_list_s value_list_t;
 
-#define VALUE_LIST_INIT { NULL, 0, 0, interval_g, "localhost", "", "", "", "", NULL }
+#define VALUE_LIST_INIT(interval) { NULL, 0, 0, (interval), "localhost", "", "", "", "", NULL }
 #define VALUE_LIST_STATIC { NULL, 0, 0, 0, "localhost", "", "", "", "", NULL }
 
 struct data_source_s
@@ -208,6 +215,7 @@ void plugin_set_dir (const char *dir);
  * ARGUMENTS
  *  `name'      Name of the plugin to load.
  *  `flags'     Hints on how to handle this plugin.
+ *  `data'      Additional arguments to pass to the plugin.
  *
  * RETURN VALUE
  *  Returns zero upon success, a value greater than zero if no plugin was found
@@ -216,7 +224,23 @@ void plugin_set_dir (const char *dir);
  * NOTES
  *  No attempt is made to re-load an already loaded module.
  */
-int plugin_load (const char *name, uint32_t flags);
+int plugin_load (const char *name, uint32_t flags, plugin_loaddata_t *data);
+
+/*
+ * NAME
+ *  PLUGIN_INIT_INTERVAL
+ *
+ * DESCRIPTION
+ *  Initialize the plugin specific interval settings.
+ *
+ * ARGUMENTS
+ *  `data'      Data provided by LoadPlugin, like custom interval settings.
+ */
+#define PLUGIN_INIT_INTERVAL(data) \
+	do { \
+		if ((data)->interval != 0) \
+			plugin_interval = (data)->interval; \
+	} while (0)
 
 void plugin_init_all (void);
 void plugin_read_all (void);
@@ -268,7 +292,7 @@ int plugin_register_complex_config (const char *type,
 int plugin_register_init (const char *name,
 		plugin_init_cb callback);
 int plugin_register_read (const char *name,
-		int (*callback) (void));
+		int (*callback) (void), cdtime_t interval);
 /* "user_data" will be freed automatically, unless
  * "plugin_register_complex_read" returns an error (non-zero). */
 int plugin_register_complex_read (const char *group, const char *name,

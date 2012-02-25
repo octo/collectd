@@ -230,8 +230,9 @@ static int wr_config (oconfig_item_t *ci) /* {{{ */
   return (0);
 } /* }}} int wr_config */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+  PLUGIN_INIT_INTERVAL (data);
   plugin_register_complex_config ("write_redis", wr_config);
 }
 

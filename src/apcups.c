@@ -358,7 +358,7 @@ static int apcups_config (const char *key, const char *value)
 static void apc_submit_generic (char *type, char *type_inst, double value)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].gauge = value;
 
@@ -423,10 +423,12 @@ static int apcups_read (void)
 	return (0);
 } /* apcups_read */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
+
 	plugin_register_config ("apcups", apcups_config, config_keys,
 			config_keys_num);
-	plugin_register_read ("apcups", apcups_read);
+	plugin_register_read ("apcups", apcups_read, plugin_interval);
 	plugin_register_shutdown ("apcups", apcups_shutdown);
 } /* void module_register */

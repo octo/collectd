@@ -186,7 +186,7 @@ static int udb_result_submit (udb_result_t *r, /* {{{ */
     udb_result_preparation_area_t *r_area,
     const udb_query_t const *q, udb_query_preparation_area_t *q_area)
 {
-  value_list_t vl = VALUE_LIST_INIT;
+  value_list_t vl = VALUE_LIST_INIT (/* default_interval = */ 0);
   size_t i;
 
   assert (r != NULL);

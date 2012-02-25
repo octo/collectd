@@ -96,7 +96,7 @@ static int openvpn_strsplit (char *string, char **fields, size_t size)
 static void numusers_submit (char *pinst, char *tinst, gauge_t value)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].gauge = value;
 
@@ -117,7 +117,7 @@ static void numusers_submit (char *pinst, char *tinst, gauge_t value)
 static void iostats_submit (char *pinst, char *tinst, derive_t rx, derive_t tx)
 {
 	value_t values[2];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].derive = rx;
 	values[1].derive = tx;
@@ -147,7 +147,7 @@ static void compression_submit (char *pinst, char *tinst,
 		derive_t uncompressed, derive_t compressed)
 {
 	value_t values[2];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].derive = uncompressed;
 	values[1].derive = compressed;
@@ -713,14 +713,16 @@ static int openvpn_init (void)
 		return (-1);
 	}
 
-	plugin_register_read ("openvpn", openvpn_read);
+	plugin_register_read ("openvpn", openvpn_read, plugin_interval);
 	plugin_register_shutdown ("openvpn", openvpn_shutdown);
 
 	return (0);
 } /* int openvpn_init */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
+
 	plugin_register_config ("openvpn", openvpn_config,
 			config_keys, config_keys_num);
 	plugin_register_init ("openvpn", openvpn_init);

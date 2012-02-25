@@ -109,7 +109,7 @@ Ops pend=N  Number of times async ops added to pending queues
 static void fscache_submit (const char *section, const char *name,
         value_t value)
 {
-    value_list_t vl = VALUE_LIST_INIT;
+    value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
     vl.values = &value;
     vl.values_len = 1;
@@ -222,9 +222,10 @@ static int fscache_read (void){
     return (0);
 }
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
-    plugin_register_read ("fscache", fscache_read);
+    PLUGIN_INIT_INTERVAL (data);
+    plugin_register_read ("fscache", fscache_read, plugin_interval);
 } /* void module_register */
 
 /* vim: set sw=4 sts=4 et : */

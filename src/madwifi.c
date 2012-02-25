@@ -544,7 +544,7 @@ static int madwifi_config (const char *key, const char *value)
 static void submit (const char *dev, const char *type, const char *ti1,
 			const char *ti2, value_t *val, int len)
 {
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	vl.values = val;
 	vl.values_len = len;
@@ -966,10 +966,11 @@ static int madwifi_read (void)
 	return rv;
 }
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
 	plugin_register_config ("madwifi", madwifi_config,
 			config_keys, config_keys_num);
 
-	plugin_register_read ("madwifi", madwifi_read);
+	plugin_register_read ("madwifi", madwifi_read, plugin_interval);
 }

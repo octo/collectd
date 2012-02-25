@@ -51,7 +51,7 @@ static void traffic_submit (const char *plugin_instance,
 		const char *type_instance, derive_t rx, derive_t tx)
 {
 	value_t values[2];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].derive = rx;
 	values[1].derive = tx;
@@ -71,7 +71,7 @@ static void load_submit (const char *plugin_instance,
 		gauge_t snum, gauge_t mnum, gauge_t lnum)
 {
 	value_t values[3];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].gauge = snum;
 	values[1].gauge = mnum;
@@ -92,7 +92,7 @@ static void submit_gauge (const char *plugin_instance, const char *type,
 
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].gauge = value;
 
@@ -353,10 +353,11 @@ static int vserver_read (void)
 	return (0);
 } /* int vserver_read */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
 	plugin_register_init ("vserver", vserver_init);
-	plugin_register_read ("vserver", vserver_read);
-} /* void module_register(void) */
+	plugin_register_read ("vserver", vserver_read, plugin_interval);
+} /* void module_register(plugin_loaddata_t *data) */
 
 /* vim: set ts=4 sw=4 noexpandtab : */

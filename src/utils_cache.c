@@ -305,7 +305,7 @@ int uc_check_timeout (void)
    * plugin calls the cache interface. */
   for (i = 0; i < keys_len; i++)
   {
-    value_list_t vl = VALUE_LIST_INIT;
+    value_list_t vl = VALUE_LIST_INIT (/* default interval = */ 0);
 
     vl.values = NULL;
     vl.values_len = 0;

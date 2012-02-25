@@ -73,7 +73,7 @@ static int irq_config (const char *key, const char *value)
 static void irq_submit (const char *irq_name, derive_t value)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	if (ignorelist_match (ignorelist, irq_name) != 0)
 		return;
@@ -184,9 +184,11 @@ static int irq_read (void)
 	return (0);
 } /* int irq_read */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
+
 	plugin_register_config ("irq", irq_config,
 			config_keys, config_keys_num);
-	plugin_register_read ("irq", irq_read);
+	plugin_register_read ("irq", irq_read, plugin_interval);
 } /* void module_register */

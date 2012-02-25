@@ -369,7 +369,7 @@ static int tbl_finish (tbl_t *tbl)
 static int tbl_result_dispatch (tbl_t *tbl, tbl_result_t *res,
 		char **fields, size_t fields_num)
 {
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 	value_t values[res->values_num];
 
 	size_t i;
@@ -546,13 +546,14 @@ static int tbl_init (void)
 	if (0 == tables_num)
 		return 0;
 
-	plugin_register_read ("table", tbl_read);
+	plugin_register_read ("table", tbl_read, plugin_interval);
 	plugin_register_shutdown ("table", tbl_shutdown);
 	return 0;
 } /* tbl_init */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
 	plugin_register_complex_config ("table", tbl_config);
 	plugin_register_init ("table", tbl_init);
 } /* module_register */

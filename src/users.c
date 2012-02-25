@@ -48,7 +48,7 @@
 static void users_submit (gauge_t value)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].gauge = value;
 
@@ -116,7 +116,8 @@ static int users_read (void)
 	return (0);
 } /* int users_read */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
-	plugin_register_read ("users", users_read);
-} /* void module_register(void) */
+	PLUGIN_INIT_INTERVAL (data);
+	plugin_register_read ("users", users_read, plugin_interval);
+} /* void module_register(plugin_loaddata_t *data) */

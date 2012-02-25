@@ -247,7 +247,7 @@ static void submit (time_t ts, const char *plugin_instance, /* {{{ */
     const char *type, const char *type_instance, value_t value)
 {
   value_t values[1];
-  value_list_t vl = VALUE_LIST_INIT;
+  value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
   values[0] = value;
 
@@ -1438,11 +1438,12 @@ static int bind_shutdown (void) /* {{{ */
   return (0);
 } /* }}} int bind_shutdown */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+  PLUGIN_INIT_INTERVAL (data);
   plugin_register_complex_config ("bind", bind_config);
   plugin_register_init ("bind", bind_init);
-  plugin_register_read ("bind", bind_read);
+  plugin_register_read ("bind", bind_read, plugin_interval);
   plugin_register_shutdown ("bind", bind_shutdown);
 } /* void module_register */
 

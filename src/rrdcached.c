@@ -257,7 +257,7 @@ static int rc_read (void)
   rrdc_stats_t *ptr;
 
   value_t values[1];
-  value_list_t vl = VALUE_LIST_INIT;
+  value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
   if (daemon_address == NULL)
     return (-1);
@@ -355,7 +355,7 @@ static int rc_read (void)
 static int rc_init (void)
 {
   if (config_collect_stats != 0)
-    plugin_register_read ("rrdcached", rc_read);
+    plugin_register_read ("rrdcached", rc_read, plugin_interval);
 
   return (0);
 } /* int rc_init */
@@ -482,8 +482,10 @@ static int rc_shutdown (void)
   return (0);
 } /* int rc_shutdown */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+  PLUGIN_INIT_INTERVAL (data);
+
   plugin_register_complex_config ("rrdcached", rc_config);
   plugin_register_init ("rrdcached", rc_init);
   plugin_register_shutdown ("rrdcached", rc_shutdown);

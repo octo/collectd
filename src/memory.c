@@ -137,7 +137,7 @@ static int memory_init (void)
 static void memory_submit (const char *type_instance, gauge_t value)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].gauge = value;
 
@@ -446,8 +446,10 @@ static int memory_read (void)
 	return (0);
 }
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
+
 	plugin_register_init ("memory", memory_init);
-	plugin_register_read ("memory", memory_read);
+	plugin_register_read ("memory", memory_read, plugin_interval);
 } /* void module_register */

@@ -228,7 +228,7 @@ static void *dns_child_loop (__attribute__((unused)) void *dummy)
 	pcap_obj = pcap_open_live ((pcap_device != NULL) ? pcap_device : "any",
 			PCAP_SNAPLEN,
 			0 /* Not promiscuous */,
-			(int) CDTIME_T_TO_MS (interval_g / 2),
+			(int) CDTIME_T_TO_MS (((plugin_interval > 0) ? plugin_interval : interval_g) / 2),
 			pcap_error);
 	if (pcap_obj == NULL)
 	{
@@ -305,7 +305,7 @@ static void submit_derive (const char *type, const char *type_instance,
 		derive_t value)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].derive = value;
 
@@ -322,7 +322,7 @@ static void submit_derive (const char *type, const char *type_instance,
 static void submit_octets (derive_t queries, derive_t responses)
 {
 	value_t values[2];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].derive = queries;
 	values[1].derive = responses;
@@ -404,9 +404,10 @@ static int dns_read (void)
 	return (0);
 } /* int dns_read */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
 	plugin_register_config ("dns", dns_config, config_keys, config_keys_num);
 	plugin_register_init ("dns", dns_init);
-	plugin_register_read ("dns", dns_read);
+	plugin_register_read ("dns", dns_read, plugin_interval);
 } /* void module_register */

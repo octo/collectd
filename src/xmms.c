@@ -30,7 +30,7 @@ static gint xmms_session;
 static void cxmms_submit (const char *type, gauge_t value)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].gauge = value;
 
@@ -63,9 +63,10 @@ int cxmms_read (void)
   return (0);
 } /* int read */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
-  plugin_register_read ("xmms", cxmms_read);
+  PLUGIN_INIT_INTERVAL (data);
+  plugin_register_read ("xmms", cxmms_read, plugin_interval);
 } /* void module_register */
 
 /*

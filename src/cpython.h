@@ -161,6 +161,8 @@ static inline PyObject *cpy_string_to_unicode_or_bytes(const char *buf) {
 
 void cpy_log_exception(const char *context);
 
+cdtime_t cpy_get_plugin_interval(void);
+
 /* Python object declarations. */
 
 typedef struct {

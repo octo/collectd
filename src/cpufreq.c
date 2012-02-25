@@ -61,7 +61,7 @@ static int cpufreq_init (void)
 static void cpufreq_submit (int cpu_num, double value)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].gauge = value;
 
@@ -130,8 +130,9 @@ static int cpufreq_read (void)
 	return (0);
 } /* int cpufreq_read */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
 	plugin_register_init ("cpufreq", cpufreq_init);
-	plugin_register_read ("cpufreq", cpufreq_read);
+	plugin_register_read ("cpufreq", cpufreq_read, plugin_interval);
 }

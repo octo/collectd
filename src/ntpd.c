@@ -294,7 +294,7 @@ static int ntpd_config (const char *key, const char *value)
 static void ntpd_submit (char *type, char *type_inst, double value)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].gauge = value;
 
@@ -957,9 +957,10 @@ static int ntpd_read (void)
 	return (0);
 } /* int ntpd_read */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
 	plugin_register_config ("ntpd", ntpd_config,
 			config_keys, config_keys_num);
-	plugin_register_read ("ntpd", ntpd_read);
+	plugin_register_read ("ntpd", ntpd_read, plugin_interval);
 } /* void module_register */

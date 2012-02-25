@@ -246,7 +246,7 @@ static char *local_sockpath = NULL;
 static void submit (const char *plugin_instance, /* {{{ */
     const char *pdns_type, const char *value)
 {
-  value_list_t vl = VALUE_LIST_INIT;
+  value_list_t vl = VALUE_LIST_INIT (plugin_interval);
   value_t values[1];
 
   const char *type = NULL;
@@ -364,7 +364,7 @@ static int powerdns_get_data_dgram (list_item_t *item, /* {{{ */
       break;
     }
 
-    cdt_timeout = interval_g * 3 / 4;
+    cdt_timeout = ((plugin_interval > 0) ? plugin_interval : interval_g) * 3 / 4;
     if (cdt_timeout < TIME_T_TO_CDTIME_T (2))
       cdt_timeout = TIME_T_TO_CDTIME_T (2);
 
@@ -979,10 +979,11 @@ static int powerdns_shutdown (void)
   return (0);
 } /* static int powerdns_shutdown */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+  PLUGIN_INIT_INTERVAL (data);
   plugin_register_complex_config ("powerdns", powerdns_config);
-  plugin_register_read ("powerdns", powerdns_read);
+  plugin_register_read ("powerdns", powerdns_read, plugin_interval);
   plugin_register_shutdown ("powerdns", powerdns_shutdown );
 } /* void module_register */
 

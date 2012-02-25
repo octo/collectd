@@ -457,9 +457,11 @@ static int v5_invoke (const data_set_t *ds, value_list_t *vl, /* {{{ */
   return (FC_TARGET_CONTINUE);
 } /* }}} int v5_invoke */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
 	target_proc_t tproc;
+
+    PLUGIN_INIT_INTERVAL (data);
 
 	memset (&tproc, 0, sizeof (tproc));
 	tproc.create  = v5_create;

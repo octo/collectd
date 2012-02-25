@@ -266,8 +266,9 @@ uuid_init (void)
     return 0;
 }
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
 	plugin_register_config ("uuid", uuid_config,
                             config_keys, NR_CONFIG_KEYS);
 	plugin_register_init ("uuid", uuid_init);

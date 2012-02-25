@@ -184,6 +184,7 @@ static int mysql_config_database (oconfig_item_t *ci) /* {{{ */
 	{
 		user_data_t ud;
 		char cb_name[DATA_MAX_NAME_LEN];
+		struct timespec cb_interval;
 
 		DEBUG ("mysql plugin: Registering new read callback: %s",
 				(db->database != NULL) ? db->database : "<default>");
@@ -198,9 +199,14 @@ static int mysql_config_database (oconfig_item_t *ci) /* {{{ */
 		else
 			sstrncpy (cb_name, "mysql", sizeof (cb_name));
 
-		plugin_register_complex_read (/* group = */ NULL, cb_name,
-					      mysql_read,
-					      /* interval = */ NULL, &ud);
+		CDTIME_T_TO_TIMESPEC (plugin_interval, &cb_interval);
+
+		plugin_register_complex_read (/* group = */ NULL,
+					      /* name = */ cb_name,
+					      /* callback = */ mysql_read,
+					      /* interval = */ (plugin_interval > 0)
+					          ? &cb_interval : NULL,
+					      /* user_data = */ &ud);
 	}
 	else
 	{
@@ -300,7 +306,7 @@ static void set_host (mysql_database_t *db, char *buf, size_t buflen)
 static void submit (const char *type, const char *type_instance,
 		value_t *values, size_t values_len, mysql_database_t *db)
 {
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	vl.values     = values;
 	vl.values_len = values_len;
@@ -706,7 +712,8 @@ static int mysql_read (user_data_t *ud)
 	return (0);
 } /* int mysql_read */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
 	plugin_register_complex_config ("mysql", mysql_config);
 } /* void module_register */

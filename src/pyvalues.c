@@ -487,7 +487,7 @@ static PyObject *Values_dispatch(Values *self, PyObject *args, PyObject *kwds) {
 	const data_set_t *ds;
 	int size;
 	value_t *value;
-	value_list_t value_list = VALUE_LIST_INIT;
+	value_list_t value_list = VALUE_LIST_INIT(/* default interval = */ 0);
 	PyObject *values = self->values, *meta = self->meta;
 	double time = self->data.time, interval = self->interval;
 	const char *host = self->data.host;
@@ -571,7 +571,10 @@ static PyObject *Values_dispatch(Values *self, PyObject *args, PyObject *kwds) {
 	value_list.meta = cpy_build_meta(meta);
 	value_list.values_len = size;
 	value_list.time = DOUBLE_TO_CDTIME_T(time);
-	value_list.interval = DOUBLE_TO_CDTIME_T(interval);
+	if (interval > 0.0)
+		value_list.interval = DOUBLE_TO_CDTIME_T(interval);
+	else
+		value_list.interval = cpy_get_plugin_interval();
 	sstrncpy(value_list.host, host, sizeof(value_list.host));
 	sstrncpy(value_list.plugin, plugin, sizeof(value_list.plugin));
 	sstrncpy(value_list.plugin_instance, plugin_instance, sizeof(value_list.plugin_instance));
@@ -598,7 +601,7 @@ static PyObject *Values_write(Values *self, PyObject *args, PyObject *kwds) {
 	const data_set_t *ds;
 	int size;
 	value_t *value;
-	value_list_t value_list = VALUE_LIST_INIT;
+	value_list_t value_list = VALUE_LIST_INIT(/* default interval = */ 0);
 	PyObject *values = self->values, *meta = self->meta;
 	double time = self->data.time, interval = self->interval;
 	const char *host = self->data.host;
@@ -678,7 +681,10 @@ static PyObject *Values_write(Values *self, PyObject *args, PyObject *kwds) {
 	value_list.values = value;
 	value_list.values_len = size;
 	value_list.time = DOUBLE_TO_CDTIME_T(time);
-	value_list.interval = DOUBLE_TO_CDTIME_T(interval);
+	if (interval > 0.0)
+		value_list.interval = DOUBLE_TO_CDTIME_T(interval);
+	else
+		value_list.interval = cpy_get_plugin_interval();
 	sstrncpy(value_list.host, host, sizeof(value_list.host));
 	sstrncpy(value_list.plugin, plugin, sizeof(value_list.plugin));
 	sstrncpy(value_list.plugin_instance, plugin_instance, sizeof(value_list.plugin_instance));

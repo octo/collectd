@@ -119,7 +119,7 @@ static void sensor_read_handler (ipmi_sensor_t *sensor,
     void *user_data)
 {
   value_t values[1];
-  value_list_t vl = VALUE_LIST_INIT;
+  value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
   c_ipmi_sensor_list_t *list_item = (c_ipmi_sensor_list_t *)user_data;
 
@@ -664,7 +664,7 @@ static int c_ipmi_init (void)
   int status;
 
   /* Don't send `ADD' notifications during startup (~ 1 minute) */
-  time_t iv = CDTIME_T_TO_TIME_T (interval_g);
+  time_t iv = CDTIME_T_TO_TIME_T ((plugin_interval > 0) ? plugin_interval : interval_g);
   c_ipmi_init_in_progress = 1 + (60 / iv);
 
   c_ipmi_active = 1;
@@ -715,12 +715,14 @@ static int c_ipmi_shutdown (void)
   return (0);
 } /* int c_ipmi_shutdown */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+  PLUGIN_INIT_INTERVAL (data);
+
   plugin_register_config ("ipmi", c_ipmi_config,
       config_keys, config_keys_num);
   plugin_register_init ("ipmi", c_ipmi_init);
-  plugin_register_read ("ipmi", c_ipmi_read);
+  plugin_register_read ("ipmi", c_ipmi_read, plugin_interval);
   plugin_register_shutdown ("ipmi", c_ipmi_shutdown);
 } /* void module_register */
 

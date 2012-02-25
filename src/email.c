@@ -650,7 +650,7 @@ static int email_shutdown (void)
 static void email_submit (const char *type, const char *type_instance, gauge_t value)
 {
 	value_t values[1];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].gauge = value;
 
@@ -760,11 +760,12 @@ static int email_read (void)
 	return (0);
 } /* int email_read */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
+	PLUGIN_INIT_INTERVAL (data);
 	plugin_register_config ("email", email_config, config_keys, config_keys_num);
 	plugin_register_init ("email", email_init);
-	plugin_register_read ("email", email_read);
+	plugin_register_read ("email", email_read, plugin_interval);
 	plugin_register_shutdown ("email", email_shutdown);
 } /* void module_register */
 

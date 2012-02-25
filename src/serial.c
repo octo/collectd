@@ -33,7 +33,7 @@ static void serial_submit (const char *type_instance,
 		derive_t rx, derive_t tx)
 {
 	value_t values[2];
-	value_list_t vl = VALUE_LIST_INIT;
+	value_list_t vl = VALUE_LIST_INIT (plugin_interval);
 
 	values[0].derive = rx;
 	values[1].derive = tx;
@@ -119,7 +119,8 @@ static int serial_read (void)
 	return (0);
 } /* int serial_read */
 
-void module_register (void)
+void module_register (plugin_loaddata_t *data)
 {
-	plugin_register_read ("serial", serial_read);
+	PLUGIN_INIT_INTERVAL (data);
+	plugin_register_read ("serial", serial_read, plugin_interval);
 } /* void module_register */
