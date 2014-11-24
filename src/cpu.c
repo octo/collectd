@@ -88,6 +88,9 @@
 # define CAN_USE_SYSCTL 0
 #endif
 
+#undef CPU_STATE_IDLE	/* defined in machine.h on OSX */
+#undef CPU_STATE_MAX	/* defined in machine.h on OSX */
+
 #define CPU_STATE_USER 0
 #define CPU_STATE_SYSTEM 1
 #define CPU_STATE_WAIT 2
