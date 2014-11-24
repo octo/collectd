@@ -286,10 +286,10 @@ static int mqtt_connect (mqtt_client_conf_t *conf)
 
 #if LIBMOSQUITTO_MAJOR >= 1
     status = mosquitto_connect (conf->mosq, conf->host, conf->port,
-            /* keepalive = */ 10);
+            /* keepalive = */ 60);
 #else
     status = mosquitto_connect (conf->mosq, conf->host, conf->port,
-            /* keepalive = */ 10, /* clean session = */ conf->clean_session);
+            /* keepalive = */ 60, /* clean session = */ conf->clean_session);
 #endif
     if (status != MOSQ_ERR_SUCCESS)
     {
@@ -377,6 +377,7 @@ static int publish (mqtt_client_conf_t *conf, char const *topic,
 
     pthread_mutex_lock (&conf->lock);
 
+printf("** PUBLISH (0x%X) %s\n", (unsigned int)pthread_self(), topic);fflush(stdout);
     status = mqtt_connect (conf);
     if (status != 0) {
         pthread_mutex_unlock (&conf->lock);
@@ -547,6 +548,8 @@ static int mqtt_config_publisher (oconfig_item_t *ci)
             cf_util_get_boolean (child, &conf->store_rates);
         else if (strcasecmp ("Retain", child->key) == 0)
             cf_util_get_boolean (child, &conf->retain);
+        else if (strcasecmp ("CleanSession", child->key) == 0)
+            cf_util_get_boolean (child, &conf->clean_session);
         else
             ERROR ("mqtt plugin: Unknown config option: %s", child->key);
     }
