@@ -81,6 +81,8 @@ static size_t subscribers_num = 0;
 /*
  * Functions
  */
+
+#if LIBMOSQUITTO_MAJOR < 1
 static char const *mosquitto_strerror (int code)
 {
     switch (code)
@@ -104,6 +106,7 @@ static char const *mosquitto_strerror (int code)
 
     return "UNKNOWN ERROR CODE";
 }
+#endif
 
 static void mqtt_free (mqtt_client_conf_t *conf)
 {
@@ -148,18 +151,24 @@ static char *strip_prefix (char *topic)
     return (topic);
 }
 
+#if LIBMOSQUITTO_MAJOR >= 1
+static void on_message (__attribute__((unused)) struct mosquitto *mosq,
+        void *userdata, const struct mosquitto_message *msg)
+#else
 static void on_message (__attribute__((unused)) void *arg,
         const struct mosquitto_message *msg)
+#endif
 {
     value_list_t vl = VALUE_LIST_INIT;
     data_set_t const *ds;
     char *topic;
     char *name;
-    char *payload;
+    char *payload = msg->payload;
     int status;
 
-    if ((msg->payloadlen <= 0) || (msg->payload[msg->payloadlen - 1] != 0))
+    if ((msg->payloadlen <= 0) || (payload[msg->payloadlen - 1] != 0))
         return;
+    
 
     topic = strdup (msg->topic);
     name = strip_prefix (topic);
@@ -245,9 +254,13 @@ static int mqtt_connect (mqtt_client_conf_t *conf)
     if (conf->client_id)
         client_id = conf->client_id;
     else
-        client_id = hostname_g;
+        client_id = NULL;        /* Let Mosquitto lib assign one */
 
-    conf->mosq = mosquitto_new (client_id, /* user data = */ conf);
+    conf->mosq = mosquitto_new (client_id,
+#if LIBMOSQUITTO_MAJOR >= 1
+                    conf->clean_session,
+#endif
+                    /* user data = */ conf);
     if (conf->mosq == NULL)
     {
         ERROR ("mqtt plugin: mosquitto_new failed");
@@ -271,8 +284,13 @@ static int mqtt_connect (mqtt_client_conf_t *conf)
         }
     }
 
+#if LIBMOSQUITTO_MAJOR >= 1
+    status = mosquitto_connect (conf->mosq, conf->host, conf->port,
+            /* keepalive = */ 10);
+#else
     status = mosquitto_connect (conf->mosq, conf->host, conf->port,
             /* keepalive = */ 10, /* clean session = */ conf->clean_session);
+#endif
     if (status != MOSQ_ERR_SUCCESS)
     {
         char errbuf[1024];
@@ -326,7 +344,11 @@ static void *subscribers_thread (void *arg)
 
         /* The documentation says "0" would map to the default (1000ms), but
          * that does not work on some versions. */
+#if LIBMOSQUITTO_MAJOR < 1
         status = mosquitto_loop (conf->mosq, /* timeout = */ 1000 /* ms */);
+#else
+        status = mosquitto_loop (conf->mosq, /* timeout = */ 1000 /* ms */, /* max_packets = */ 1);
+#endif
         if (status == MOSQ_ERR_CONN_LOST)
         {
             conf->connected = 0;
@@ -544,7 +566,7 @@ static int mqtt_config_publisher (oconfig_item_t *ci)
  *   User "guest"
  *   Password "secret"
  *   Topic "collectd/#"
- * </Publish>
+ * </Subscribe>
  */
 static int mqtt_config_subscriber (oconfig_item_t *ci)
 {
@@ -573,6 +595,7 @@ static int mqtt_config_subscriber (oconfig_item_t *ci)
     conf->port = MQTT_DEFAULT_PORT;
     conf->client_id = NULL;
     conf->topic = strdup (MQTT_DEFAULT_TOPIC);
+    conf->clean_session = 1;
 
     C_COMPLAIN_INIT (&conf->complaint_cantpublish);
 
