@@ -147,6 +147,7 @@ noinst_LTLIBRARIES = \
 	libmount.la \
 	liboconfig.la \
 	libresource_metrics.la \
+	libscale_counter.la \
 	libstrbuf.la \
 	libutf8.la
 
@@ -168,6 +169,7 @@ check_PROGRAMS = \
 	test_utils_message_parser \
 	test_utils_mount \
 	test_utils_resource_metrics \
+	test_utils_scale_counter \
 	test_utils_strbuf \
 	test_utils_subst \
 	test_utils_time \
@@ -620,6 +622,13 @@ test_utils_resource_metrics_SOURCES = \
 	src/utils/resource_metrics/resource_metrics_test.c \
 	src/testing.h
 test_utils_resource_metrics_LDADD = libresource_metrics.la libplugin_mock.la
+
+libscale_counter_la_SOURCES = src/utils/scale_counter/scale_counter.c \
+			      src/utils/scale_counter/scale_counter.h
+libscale_counter_la_LIBADD = libcommon.la
+
+test_utils_scale_counter_SOURCES = src/utils/scale_counter/scale_counter_test.c
+test_utils_scale_counter_LDADD = libscale_counter.la libplugin_mock.la
 
 libstrbuf_la_SOURCES = \
 		       src/utils/strbuf/strbuf.c \
