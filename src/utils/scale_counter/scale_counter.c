@@ -24,5 +24,23 @@
 
 int scale_counter(derive_t in, double factor, derive_t *out, cdtime_t time,
                   scale_counter_state_t *state) {
-  return 0;
+  if (isnan(factor) || factor == 0 || out == NULL || state == NULL) {
+    return EINVAL;
+  }
+
+  gauge_t rate = NAN;
+  int err = value_to_rate(&rate, (value_t){.derive = in}, DS_TYPE_DERIVE, time,
+                          &state->to_rate);
+  if (err == EAGAIN) {
+    memset(&state->to_counter, 0, sizeof(state->to_counter));
+    /* Call with a dummy rate=0 to initialize the last_time field. */
+    rate_to_value(&(value_t){0}, 0, &state->to_counter, DS_TYPE_DERIVE, time);
+    return EAGAIN;
+  }
+  if (err != 0) {
+    return err;
+  }
+
+  return rate_to_value((value_t *)out, rate * factor, &state->to_counter,
+                       DS_TYPE_DERIVE, time);
 }

@@ -30,6 +30,11 @@ typedef struct {
   rate_to_value_state_t to_counter;
 } scale_counter_state_t;
 
+#define ZERO_SCALE_COUNTER_STATE                                               \
+  (scale_counter_state_t) {                                                    \
+    .to_counter = {.last_time = 0 }                                            \
+  }
+
 int scale_counter(derive_t in, double factor, derive_t *out, cdtime_t time,
                   scale_counter_state_t *state);
 

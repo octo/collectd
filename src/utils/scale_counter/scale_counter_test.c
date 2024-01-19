@@ -36,13 +36,67 @@ DEF_TEST(scale_counter) {
     int want_err;
   } cases[] = {
       {
-          .name = "happy path",
+          .name = "factor equals one",
           .first_value = 100,
-          .first_time = TIME_T_TO_CDTIME_T(0),
+          .first_time = TIME_T_TO_CDTIME_T(30),
           .second_value = 100 + 13 * 42,
-          .second_time = TIME_T_TO_CDTIME_T(0 + 13),
+          .second_time = TIME_T_TO_CDTIME_T(30 + 13),
           .factor = 1.0,
           .want = 13 * 42,
+      },
+      {
+          .name = "factor greater than one",
+          .first_value = 100,
+          .first_time = TIME_T_TO_CDTIME_T(30),
+          .second_value = 100 + 13 * 42,
+          .second_time = TIME_T_TO_CDTIME_T(30 + 13),
+          .factor = 2.0,
+          .want = 2 * 13 * 42,
+      },
+      {
+          .name = "factor smaller than one",
+          .first_value = 100,
+          .first_time = TIME_T_TO_CDTIME_T(30),
+          .second_value = 100 + 13 * 42,
+          .second_time = TIME_T_TO_CDTIME_T(30 + 13),
+          .factor = 1.0 / 8.0,
+          .want = 13 * 42 / 8,
+      },
+      {
+          .name = "fractional counter gets rounded down",
+          .first_value = 100,
+          .first_time = TIME_T_TO_CDTIME_T(30),
+          .second_value = 100 + 17 * 23,
+          .second_time = TIME_T_TO_CDTIME_T(30 + 17),
+          .factor = 1.0 / 14.0,
+          .want = 27, // 17 * 23 / 14 = 27.9...
+      },
+      {
+          .name = "counter running backwards",
+          .first_value = 1000,
+          .first_time = TIME_T_TO_CDTIME_T(30),
+          .second_value = 1000 - 7 * 18,
+          .second_time = TIME_T_TO_CDTIME_T(30 + 7),
+          .factor = 0.5,
+          .want = -7 * 18 / 2,
+      },
+      {
+          .name = "counter running backwards and negative factor",
+          .first_value = 1000,
+          .first_time = TIME_T_TO_CDTIME_T(30),
+          .second_value = 1000 - 7 * 18,
+          .second_time = TIME_T_TO_CDTIME_T(30 + 7),
+          .factor = -1.0,
+          .want = 7 * 18,
+      },
+      {
+          .name = "time running backwards",
+          .first_value = 1000,
+          .first_time = TIME_T_TO_CDTIME_T(100),
+          .second_value = 1000 + 1000,
+          .second_time = TIME_T_TO_CDTIME_T(100 - 20),
+          .factor = 1.0,
+          .want_err = EINVAL,
       },
   };
 
@@ -60,7 +114,89 @@ DEF_TEST(scale_counter) {
       continue;
     }
 
-    EXPECT_EQ_UINT64(cases[i].want, got);
+    EXPECT_EQ_INT(cases[i].want, got);
+  }
+
+  return 0;
+}
+
+DEF_TEST(argument_validation) {
+  struct {
+    char *name;
+    double factor;
+    derive_t *out;
+    scale_counter_state_t *state;
+  } cases[] = {
+      {
+          .name = "factor is zero",
+          .factor = 0,
+          .out = &(derive_t){0},
+          .state = &ZERO_SCALE_COUNTER_STATE,
+      },
+      {
+          .name = "factor is NAN",
+          .factor = NAN,
+          .out = &(derive_t){0},
+          .state = &ZERO_SCALE_COUNTER_STATE,
+      },
+      {
+          .name = "out is NULL",
+          .factor = 1.0,
+          .out = NULL,
+          .state = &ZERO_SCALE_COUNTER_STATE,
+      },
+      {
+          .name = "out is NULL",
+          .factor = 1.0,
+          .out = &(derive_t){0},
+          .state = NULL,
+      },
+  };
+
+  for (size_t i = 0; i < STATIC_ARRAY_SIZE(cases); i++) {
+    printf("## Case %zu: %s\n", i, cases[i].name);
+
+    EXPECT_EQ_INT(EINVAL, scale_counter(42, cases[i].factor, cases[i].out,
+                                        TIME_T_TO_CDTIME_T(1705597813),
+                                        cases[i].state));
+  }
+
+  return 0;
+}
+
+DEF_TEST(residual) {
+  cdtime_t const interval = TIME_T_TO_CDTIME_T(10);
+  double const factor = 1.0 / 100.0;
+
+  struct {
+    derive_t inc;
+    derive_t want;
+  } steps[] = {
+      {0, 0},   // init
+      {100, 1}, // residual 0
+      {99, 1},  // residual 0.99
+      {99, 2},  // residual 0.98
+      {5, 3},   // residual 0.03
+      {-10, 2}, // residual 0.93
+      {-90, 2}, // residual 0.03
+      {-5, 1},  // residual 0.98
+  };
+
+  cdtime_t t = TIME_T_TO_CDTIME_T(100);
+  derive_t counter = 0;
+  scale_counter_state_t state = ZERO_SCALE_COUNTER_STATE;
+
+  for (size_t i = 0; i < STATIC_ARRAY_SIZE(steps); i++) {
+    t += interval;
+    counter += steps[i].inc;
+
+    int want_err = 0;
+    if (i == 0) {
+      want_err = EAGAIN;
+    }
+    derive_t got = 0;
+    EXPECT_EQ_INT(want_err, scale_counter(counter, factor, &got, t, &state));
+    EXPECT_EQ_INT(steps[i].want, got);
   }
 
   return 0;
@@ -68,6 +204,8 @@ DEF_TEST(scale_counter) {
 
 int main(void) {
   RUN_TEST(scale_counter);
+  RUN_TEST(argument_validation);
+  RUN_TEST(residual);
 
   END_TEST;
 }
