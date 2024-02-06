@@ -35,7 +35,7 @@ typedef struct {
     .to_counter = {.last_time = 0 }                                            \
   }
 
-int scale_counter(derive_t in, double factor, derive_t *out, cdtime_t time,
-                  scale_counter_state_t *state);
+int scale_counter(value_t in, double factor, value_t *out, metric_type_t type,
+                  cdtime_t time, scale_counter_state_t *state);
 
 #endif
