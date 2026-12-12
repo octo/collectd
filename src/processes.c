@@ -335,7 +335,7 @@ int getargs(void *processBuffer, int bufferLen, char *argsBuffer, int argsLen);
 static ts_t *taskstats_handle;
 #endif
 
-static char const *const state_label = "system.processes.status";
+static char const *const state_label = "process.state";
 
 typedef enum {
   // required
@@ -903,9 +903,9 @@ static void ps_dispatch_cpu(label_set_t resource, procstat_entry_t const *pse) {
       .type = METRIC_TYPE_COUNTER_FP,
       .resource = resource,
   };
-  metric_family_append(&fam_cpu_time, "state", "user",
+  metric_family_append(&fam_cpu_time, "cpu.mode", "user",
                        (value_t){.counter_fp = pse->cpu_user_counter}, NULL);
-  metric_family_append(&fam_cpu_time, "state", "system",
+  metric_family_append(&fam_cpu_time, "cpu.mode", "system",
                        (value_t){.counter_fp = pse->cpu_system_counter}, NULL);
   plugin_dispatch_metric_family(&fam_cpu_time);
   metric_family_metric_reset(&fam_cpu_time);
@@ -925,9 +925,9 @@ static void ps_dispatch_cpu(label_set_t resource, procstat_entry_t const *pse) {
       .type = METRIC_TYPE_GAUGE,
       .resource = resource,
   };
-  metric_family_append(&fam_cpu_util, "state", "user",
+  metric_family_append(&fam_cpu_util, "cpu.mode", "user",
                        (value_t){.gauge = pse->cpu_user_rate / cpus}, NULL);
-  metric_family_append(&fam_cpu_util, "state", "system",
+  metric_family_append(&fam_cpu_util, "cpu.mode", "system",
                        (value_t){.gauge = pse->cpu_system_rate / cpus}, NULL);
   plugin_dispatch_metric_family(&fam_cpu_util);
   metric_family_metric_reset(&fam_cpu_util);
@@ -1066,16 +1066,16 @@ static void ps_dispatch_procstat_entry(procstat_t const *ps,
         .type = METRIC_TYPE_COUNTER,
         .resource = resource,
     };
-    metric_family_append(&fam_disk, "direction", "read",
+    metric_family_append(&fam_disk, "disk.io.direction", "read",
                          (value_t){.derive = pse->io_diskr}, NULL);
-    metric_family_append(&fam_disk, "direction", "write",
+    metric_family_append(&fam_disk, "disk.io.direction", "write",
                          (value_t){.derive = pse->io_diskw}, NULL);
     plugin_dispatch_metric_family(&fam_disk);
     metric_family_metric_reset(&fam_disk);
   }
 
   metric_family_t fam_threads = {
-      .name = "process.threads",
+      .name = "process.thread.count",
       .help = "Process threads count.",
       .unit = "{thread}",
       .type = METRIC_TYPE_UP_DOWN,
@@ -1088,9 +1088,9 @@ static void ps_dispatch_procstat_entry(procstat_t const *ps,
   metric_family_metric_reset(&fam_threads);
 
   metric_family_t fam_fd = {
-      .name = "process.open_file_descriptors",
+      .name = "process.unix.file_descriptor.count",
       .help = "Number of file descriptors in use by the process.",
-      .unit = "{count}",
+      .unit = "{file_descriptor}",
       .type = METRIC_TYPE_UP_DOWN,
       .resource = resource,
   };
@@ -1104,14 +1104,16 @@ static void ps_dispatch_procstat_entry(procstat_t const *ps,
     metric_family_t fam_cswitch = {
         .name = "process.context_switches",
         .help = "Number of times the process has been context switched.",
-        .unit = "{count}",
+        .unit = "{context_switch}",
         .type = METRIC_TYPE_COUNTER,
         .resource = resource,
     };
-    metric_family_append(&fam_cswitch, "type", "voluntary",
-                         (value_t){.derive = pse->cswitch_vol}, NULL);
-    metric_family_append(&fam_cswitch, "type", "involuntary",
-                         (value_t){.derive = pse->cswitch_invol}, NULL);
+    metric_family_append(&fam_cswitch, "process.context_switch.type",
+                         "voluntary", (value_t){.derive = pse->cswitch_vol},
+                         NULL);
+    metric_family_append(&fam_cswitch, "process.context_switch.type",
+                         "involuntary", (value_t){.derive = pse->cswitch_invol},
+                         NULL);
     plugin_dispatch_metric_family(&fam_cswitch);
     metric_family_metric_reset(&fam_cswitch);
   }
@@ -1124,9 +1126,9 @@ static void ps_dispatch_procstat_entry(procstat_t const *ps,
         .type = METRIC_TYPE_COUNTER,
         .resource = resource,
     };
-    metric_family_append(&fam_pgfault, "type", "major",
+    metric_family_append(&fam_pgfault, "system.paging.fault.type", "major",
                          (value_t){.derive = pse->vmem_majflt_counter}, NULL);
-    metric_family_append(&fam_pgfault, "type", "minor",
+    metric_family_append(&fam_pgfault, "system.paging.fault.type", "minor",
                          (value_t){.derive = pse->vmem_minflt_counter}, NULL);
     plugin_dispatch_metric_family(&fam_pgfault);
     metric_family_metric_reset(&fam_pgfault);
@@ -1141,6 +1143,11 @@ static void ps_dispatch_procstat_entry(procstat_t const *ps,
  */
 static void ps_submit_proc_list(procstat_t *ps) {
   for (procstat_entry_t *pse = ps->instances; pse != NULL; pse = pse->next) {
+    // Entries not seen in this read hold the placeholder values set by
+    // ps_list_reset(); the process has exited.
+    if (!pse->seen) {
+      continue;
+    }
     ps_dispatch_procstat_entry(ps, pse);
   }
 } /* void ps_submit_proc_list */
@@ -1148,7 +1155,7 @@ static void ps_submit_proc_list(procstat_t *ps) {
 #if KERNEL_LINUX || KERNEL_SOLARIS
 static int dispatch_fork_rate(counter_t value) {
   metric_family_t fam = {
-      .name = "system.processes.created",
+      .name = "system.process.created",
       .help = "Total number of processes created over uptime of the host",
       .unit = "{process}",
       .type = METRIC_TYPE_COUNTER,
@@ -2949,7 +2956,7 @@ static int ps_read(void) {
   }
 
   metric_family_t fam = {
-      .name = "system.processes.count",
+      .name = "system.process.count",
       .help = "Total number of processes in each state",
       .unit = "{process}",
       .type = METRIC_TYPE_UP_DOWN,
