@@ -1141,6 +1141,11 @@ static void ps_dispatch_procstat_entry(procstat_t const *ps,
  */
 static void ps_submit_proc_list(procstat_t *ps) {
   for (procstat_entry_t *pse = ps->instances; pse != NULL; pse = pse->next) {
+    // Entries not seen in this read hold the placeholder values set by
+    // ps_list_reset(); the process has exited.
+    if (!pse->seen) {
+      continue;
+    }
     ps_dispatch_procstat_entry(ps, pse);
   }
 } /* void ps_submit_proc_list */
