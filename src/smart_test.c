@@ -35,6 +35,9 @@
 int VENDOR_ID = INTEL_VID;
 const char *CORRECT_DEV_PATH = "/dev/nvme0n1";
 const char *INCORRECT_DEV_PATH = "dev/nvme0nXX";
+/* NVME_STATUS is returned by the mocked "Get Log Page" command. A positive
+ * value is the NVMe status of a failed command. */
+int NVME_STATUS = 0;
 
 int ioctl(int __fd, unsigned long int __request, ...) {
   va_list valist;
@@ -49,6 +52,8 @@ int ioctl(int __fd, unsigned long int __request, ...) {
     *vid = htole16(VENDOR_ID);
     return 0;
   } else if (admin_cmd->opcode == NVME_ADMIN_GET_LOG_PAGE) {
+    if (NVME_STATUS != 0)
+      return NVME_STATUS;
     // ioctl asked about smart attributes
     if (admin_cmd->cdw10 == NVME_SMART_INTEL_CDW10) {
       // set intel specific attributes
@@ -249,7 +254,7 @@ DEF_TEST(nvme_metrics) {
 
   m = find_metric(&fams[FAM_NVME_TIMED_WORKLOAD_TIME], NULL, NULL);
   CHECK_NOT_NULL(m);
-  EXPECT_EQ_UINT64(600, m->value.counter);
+  EXPECT_EQ_DOUBLE(600, m->value.gauge);
 
   reset_fams(fams);
   smart_disk_reset(&disk);
@@ -292,10 +297,31 @@ DEF_TEST(x) {
   return 0;
 }
 
+DEF_TEST(nvme_command_failure) {
+  metric_family_t fams[FAM_MAX];
+  memcpy(fams, fams_template, sizeof(fams));
+  smart_disk_t disk = {0};
+  CHECK_ZERO(smart_disk_init(&disk, "nvme0n1", NULL, NULL, NULL));
+
+  NVME_STATUS = 0x4002; /* Do Not Retry, Invalid Field in Command */
+  EXPECT_EQ_INT(-1, smart_read_nvme_disk(CORRECT_DEV_PATH, &disk, fams));
+  EXPECT_EQ_INT(-1, smart_read_nvme_intel_disk(CORRECT_DEV_PATH, &disk, fams));
+  NVME_STATUS = 0;
+
+  for (size_t i = 0; i < FAM_MAX; i++) {
+    EXPECT_EQ_INT(0, (int)fams[i].metric.num);
+  }
+
+  reset_fams(fams);
+  smart_disk_reset(&disk);
+  return 0;
+}
+
 int main(void) {
   RUN_TEST(x);
   RUN_TEST(le_to_counter);
   RUN_TEST(disk_labels);
   RUN_TEST(nvme_metrics);
+  RUN_TEST(nvme_command_failure);
   END_TEST;
 }

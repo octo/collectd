@@ -301,7 +301,7 @@ static metric_family_t const fams_template[FAM_MAX] = {
             .name = "hw.physical_disk.nvme.timed_workload.time",
             .help = "Time since the workload timer was reset.",
             .unit = "s",
-            .type = METRIC_TYPE_COUNTER,
+            .type = METRIC_TYPE_GAUGE,
         },
     [FAM_NVME_THERMAL_THROTTLE_RATIO] =
         {
@@ -532,6 +532,13 @@ static int smart_read_nvme_disk(const char *dev, smart_disk_t const *disk,
     ERROR(PLUGIN_NAME ": ioctl(NVME_IOCTL_ADMIN_CMD) failed: %s", STRERRNO);
     return status;
   }
+  /* A positive return value is the NVMe status of a failed command. */
+  if (status > 0) {
+    ERROR(PLUGIN_NAME ": Reading the SMART log of \"%s\" failed with NVMe "
+                      "status %#x.",
+          dev, (unsigned int)status);
+    return -1;
+  }
 
   metric_t const *m = &disk->m_disk;
   metric_t const *m_hw = &disk->m_hw;
@@ -688,6 +695,13 @@ static int smart_read_nvme_intel_disk(const char *dev, smart_disk_t const *disk,
     ERROR(PLUGIN_NAME ": ioctl(NVME_IOCTL_ADMIN_CMD) failed: %s", STRERRNO);
     return status;
   }
+  /* A positive return value is the NVMe status of a failed command. */
+  if (status > 0) {
+    ERROR(PLUGIN_NAME ": Reading the Intel SMART log of \"%s\" failed with "
+                      "NVMe status %#x.",
+          dev, (unsigned int)status);
+    return -1;
+  }
 
   metric_t const *m_disk = &disk->m_disk;
   metric_t const *m_hw = &disk->m_hw;
@@ -729,12 +743,13 @@ static int smart_read_nvme_intel_disk(const char *dev, smart_disk_t const *disk,
       ((gauge_t)le_to_counter(il->timed_workload_host_reads.raw,
                               sizeof(il->timed_workload_host_reads.raw))) /
           100.0);
-  /* The workload timer is reported in minutes. */
-  smart_append_counter(
+  /* The workload timer is reported in minutes. The host can reset it, so it is
+   * reported as a gauge rather than a counter. */
+  smart_append_gauge(
       &fams[FAM_NVME_TIMED_WORKLOAD_TIME], m_disk, NULL, NULL,
-      saturating_mul(le_to_counter(il->timed_workload_timer.raw,
-                                   sizeof(il->timed_workload_timer.raw)),
-                     60));
+      ((gauge_t)le_to_counter(il->timed_workload_timer.raw,
+                              sizeof(il->timed_workload_timer.raw))) *
+          60.0);
 
   smart_append_gauge(
       &fams[FAM_NVME_THERMAL_THROTTLE_RATIO], m_disk, NULL, NULL,
@@ -974,16 +989,19 @@ static int smart_read(void) {
   udev_enumerate_unref(enumerate);
   udev_unref(handle_udev);
 
+  int ret = 0;
   for (size_t i = 0; i < FAM_MAX; i++) {
     int status = plugin_dispatch_metric_family(&fams[i]);
     if (status != 0) {
       ERROR(PLUGIN_NAME ": plugin_dispatch_metric_family failed: %s",
             STRERROR(status));
+      if (ret == 0)
+        ret = status;
     }
     metric_family_metric_reset(&fams[i]);
   }
 
-  return 0;
+  return ret;
 } /* int smart_read */
 
 static int smart_init(void) {
