@@ -423,6 +423,7 @@ libmetadata_la_SOURCES = \
 
 libplugin_mock_la_SOURCES = \
 	src/daemon/plugin_mock.c \
+	src/daemon/plugin_mock.h \
 	src/daemon/utils_cache_mock.c \
 	src/daemon/utils_complain.c \
 	src/daemon/utils_complain.h \

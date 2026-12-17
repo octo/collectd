@@ -24,7 +24,7 @@
  *   Florian octo Forster <octo at collectd.org>
  */
 
-#include "plugin.h"
+#include "plugin_mock.h"
 
 #if HAVE_KSTAT_H
 #include <kstat.h>
@@ -119,7 +119,20 @@ DECLARE_UNREGISTER(data_set)
 DECLARE_UNREGISTER(log)
 DECLARE_UNREGISTER(notification)
 
-int plugin_dispatch_values(value_list_t const *vl) { return ENOTSUP; }
+static plugin_dispatch_values_cb plugin_dispatch_values_impl = NULL;
+
+int fake_plugin_dispatch_values(plugin_dispatch_values_cb callback) {
+  plugin_dispatch_values_impl = callback;
+  return 0;
+}
+
+int plugin_dispatch_values(value_list_t const *vl) {
+  if (plugin_dispatch_values_impl != NULL) {
+    return plugin_dispatch_values_impl(vl);
+  }
+
+  return ENOTSUP;
+}
 
 int plugin_dispatch_notification(__attribute__((unused))
                                  const notification_t *notif) {
