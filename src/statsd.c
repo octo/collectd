@@ -295,7 +295,12 @@ static int statsd_handle_timer(char const *name, /* {{{ */
   if (status != 0)
     return status;
 
-  value = MS_TO_CDTIME_T(value_ms.gauge / scale.gauge);
+  /* Out-of-range values are undefined behavior when converted. */
+  double seconds = value_ms.gauge / scale.gauge / 1000.0;
+  if (isnan(seconds) || (seconds < 0.0) ||
+      (seconds >= CDTIME_T_TO_DOUBLE(UINT64_MAX)))
+    return -1;
+  value = DOUBLE_TO_CDTIME_T(seconds);
 
   pthread_mutex_lock(&metrics_lock);
 
