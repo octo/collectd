@@ -168,6 +168,9 @@ check_PROGRAMS = \
 	test_libcollectd_network_parse \
 	test_utils_config_cores
 
+# Fuzzers, see LIB_FUZZING_ENGINE in configure.ac.
+noinst_PROGRAMS =
+
 
 TESTS = $(check_PROGRAMS)
 
@@ -1609,7 +1612,7 @@ endif
 check_PROGRAMS += test_plugin_network
 
 if BUILD_FUZZERS
-noinst_PROGRAMS = fuzz_plugin_network
+noinst_PROGRAMS += fuzz_plugin_network
 fuzz_plugin_network_SOURCES = \
 	src/network_fuzz.c \
 	src/utils_fbhash.c \
@@ -2049,6 +2052,20 @@ pkglib_LTLIBRARIES += statsd.la
 statsd_la_SOURCES = src/statsd.c
 statsd_la_LDFLAGS = $(PLUGIN_LDFLAGS)
 statsd_la_LIBADD = liblatency.la
+
+if BUILD_FUZZERS
+noinst_PROGRAMS += fuzz_plugin_statsd
+fuzz_plugin_statsd_SOURCES = \
+	src/statsd_fuzz.c \
+	src/daemon/configfile.c \
+	src/daemon/types_list.c
+fuzz_plugin_statsd_LDFLAGS = $(LIB_FUZZING_ENGINE)
+fuzz_plugin_statsd_LDADD = \
+	libavltree.la \
+	liblatency.la \
+	liboconfig.la \
+	libplugin_mock.la
+endif
 endif
 
 if BUILD_PLUGIN_SWAP
