@@ -800,6 +800,12 @@ static int statsd_metric_submit_unsafe(char const *name,
       vl.values[0].gauge = (gauge_t)c_avl_size(metric->set);
   } else { /* STATSD_COUNTER */
     gauge_t delta = nearbyint(metric->value);
+    /* Converting values outside of derive_t's range is undefined behavior.
+     * Such values only come from bogus input, so discard them. */
+    if (isnan(delta) || (fabs(delta) >= (gauge_t)INT64_MAX)) {
+      metric->value = 0.0;
+      delta = 0.0;
+    }
 
     /* Etsy's statsd writes counters as two metrics: a rate and the change since
      * the last write. Since collectd does not reset its DERIVE metrics to zero,
@@ -854,7 +860,9 @@ static int statsd_metric_submit_unsafe(char const *name,
     /* Rather than resetting value to zero, subtract delta so we correctly keep
      * track of residuals. */
     metric->value -= delta;
-    metric->counter += (derive_t)delta;
+    /* Let the counter wrap around; signed overflow is undefined behavior. */
+    metric->counter =
+        (derive_t)((uint64_t)metric->counter + (uint64_t)(derive_t)delta);
 
     vl.values[0].derive = metric->counter;
   }
